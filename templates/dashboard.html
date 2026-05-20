@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard | Masroofy{% endblock %}
+
+{% block content %}
+    <div class="container">
+        <!-- Alerts Section -->
+        {% if warning_80 or warning_over or (not warning_80 and not warning_over) %}
+        <div class="card">
+            <h3>Alerts</h3>
+            {% if warning_80 %}
+                <div class="alert alert-warning">{{ warning_80 }}</div>
+            {% endif %}
+            {% if warning_over %}
+                <div class="alert alert-danger">{{ warning_over }}</div>
+            {% endif %}
+            {% if not warning_80 and not warning_over %}
+                <div class="alert alert-success">Budget is under control✔</div>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <!-- Budget Overview -->
+        <div class="card">
+            <h2>Budget Cycle Overview</h2>
+            <div class="dashboard-overview">
+                <div class="budget-stats">
+                    <div class="stat-item">
+                        <div class="stat-label">Total Budget</div>
+                        <div class="stat-value">{{ total_budget }} <span style="font-size: 1rem; color: var(--text-muted);">EGP</span></div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Remaining</div>
+                        <div class="stat-value" style="color: var(--success);">{{ remaining }} <span style="font-size: 1rem; color: var(--text-muted);">EGP</span></div>
+                    </div>
+                    <div style="display: flex; gap: 2rem; margin-top: 1.5rem;">
+                        <div>
+                            <div class="stat-label">Start</div>
+                            <div style="font-weight: 500;">{{ start_date }}</div>
+                        </div>
+                        <div>
+                            <div class="stat-label">End</div>
+                            <div style="font-weight: 500;">{{ end_date }}</div>
+                        </div>
+                    </div>
+
+                    {% if safe_daily_limit > 0 %}
+                    <div class="stat-item" style="margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border-color);">
+                        <div class="stat-label">Safe Daily Limit</div>
+                        
+                        {% if is_final_day %}
+                        <div style="display: inline-block; background: var(--danger); color: white; padding: 2px 8px; border-radius: 4px; font-size: 0.75rem; margin-bottom: 0.5rem; font-weight: bold;">
+                            ⚠ FINAL DAY
+                        </div>
+                        {% endif %}
+                        
+                        {% if is_positive_rollover %}
+                        <div class="stat-value" style="color: var(--success); font-size: 1.5rem;">
+                        {% else %}
+                        <div class="stat-value" style="color: var(--danger); font-size: 1.5rem;">
+                        {% endif %}
+                            {{ "%.2f"|format(safe_daily_limit) }} <span style="font-size: 0.9rem; color: var(--text-muted);">EGP/day</span>
+                        </div>
+                        {% if not is_positive_rollover %}
+                        <div style="font-size: 0.85rem; color: var(--danger); margin-top: 0.25rem;">⚠ Negative Rollover: Your daily limit has been reduced.</div>
+                        {% else %}
+                        <div style="font-size: 0.85rem; color: var(--success); margin-top: 0.25rem;">Positive Rollover: Great job keeping under budget!</div>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+                <div class="chart-container">
+                    <canvas id="expenseChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Expenses -->
+        <div class="card">
+            <h2>Recent Expenses</h2>
+            <div class="expense-list">
+                {% for e in expenses %}
+                <div class="expense-item">
+                    <span class="expense-cat">{{ e.category }}</span>
+                    <span class="expense-amount">{{ e.amount }} EGP</span>
+                </div>
+                {% else %}
+                <p class="text-muted text-center mt-4">No recent expenses found.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+        <!-- ================= CHART SCRIPT ================= -->
+        <script>
+            fetch("/chart-data")
+                .then(res => {
+                    if (!res.ok) throw new Error("API error");
+                    return res.json();
+                })
+                .then(chartData => {
+
+                    if (!chartData || Object.keys(chartData).length === 0) {
+                        console.log("No data available");
+                        return;
+                    }
+
+                    const labels = Object.keys(chartData);
+                    const values = Object.values(chartData);
+
+                new Chart(document.getElementById("expenseChart"), {
+                    type: "doughnut", // Changed to doughnut for a more modern look
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            data: values,
+                            backgroundColor: ["#6366f1", "#f43f5e", "#10b981", "#f59e0b", "#8b5cf6"],
+                            borderWidth: 0,
+                            hoverOffset: 4
+                        }]
+                    },
+                    options: { 
+                        responsive: true, 
+                        maintainAspectRatio: false,
+                        cutout: '70%',
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: {
+                                    padding: 20,
+                                    usePointStyle: true,
+                                    font: {
+                                        family: "'Inter', sans-serif"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }).catch(err => console.error("Chart Error:", err));
+    </script>
+{% endblock %}

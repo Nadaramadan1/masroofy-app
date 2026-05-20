@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+
+{% block title %}Transaction History - Masroofy{% endblock %}
+
+{% block content %}
+    <div class="container">
+        <div class="card">
+            <h2>Transaction History Review</h2>
+            
+            {% if not transactions %}
+            <div class="text-center" style="padding: 3rem 0;">
+                <h3 class="text-muted">No Transactions Found</h3>
+                <p class="text-muted mb-4">Log your first expense to see your history here.</p>
+                <a href="{{ url_for('add_expense') }}" class="btn btn-primary">Add Expense</a>
+            </div>
+            {% else %}
+            <div class="expense-list mt-4">
+                {% for t in transactions %}
+                <div class="expense-item">
+                    <div class="expense-details">
+                        <span class="expense-cat">{{ t.category }}</span>
+                        <span class="expense-date">{{ t.date }}</span>
+                        {% if t.note %}
+                            <span class="expense-date text-muted mt-1">Note: {{ t.note }}</span>
+                        {% endif %}
+                    </div>
+                    <div class="expense-amount">{{ t.amount }} EGP</div>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}
